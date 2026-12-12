@@ -30,14 +30,14 @@
           location.replace("https://app.arto.joyorogo.com" + p + location.search + location.hash);
       })();
     </script>
-    <!-- RevKlik visitor stats on the public site only (arto.joyorogo.com), never in the app: it shares JoyoRogo's site so
-         visits from landing to Joyo Pro checkout on joyorogo.com read as one funnel. Disclosed in /privasi. -->
+    <!-- RevKlik visitor stats on the public site only (arto.joyorogo.com), never in the app. JoyoArto has its own RevKlik
+         site, where JoyoRogo's server also books the Joyo Pro sales started from JoyoArto. Disclosed in /privasi. -->
     <script>
       if (location.hostname === "arto.joyorogo.com") {
         var rk = document.createElement("script");
         rk.defer = true;
         rk.src = "https://app.revklik.com/klikapa.js";
-        rk.setAttribute("data-site-id", "88069ee9-6eac-4dc9-a23b-f5757a4b948e");
+        rk.setAttribute("data-site-id", "e6221e68-6434-4804-8362-93f109739d61");
         document.head.appendChild(rk);
       }
     </script>
