@@ -61,7 +61,7 @@ export default function More() {
               <Row gap={6} style={{ flexWrap: "wrap", marginTop: 4 }}>
                 <Pill icon="home-outline" label={me?.household.name ?? "Household"} />
                 {me?.demo ? <Pill tone="warning" label="Demo data" /> : null}
-                <Pill tone="primary" label={session?.kind === "session" ? "Signed in" : "Access token"} />
+                {session?.kind === "session" ? <Pill tone="primary" label="Signed in" /> : null}
               </Row>
             </View>
           </Row>

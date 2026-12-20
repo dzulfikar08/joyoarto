@@ -225,8 +225,9 @@ router types, `src/lib/orpc.ts`). Structure and conventions for new screens: `ap
 
 - **Sign in** with Google (native account sheet, Android and iPhone) or Sign in with Apple (iPhone): the ID token goes to
   better-auth (`/api/auth/sign-in/social`), whose bearer plugin returns a session token the app keeps in
-  `expo-secure-store` and sends as `Authorization: Bearer`. A personal access token (`brk_…`, web Settings → API tokens)
-  and **Coba demo / Reviewer** (a demo code, see "Demo account" below) still work. Client ids and the one-time Google
+  `expo-secure-store` and sends as `Authorization: Bearer`. The only other way in is **Coba demo / Reviewer** (a demo
+  code, see "Demo account" below). Personal access tokens (`brk_…`) are for the API and MCP, not for the app's sign-in
+  (removed in Dec 2026 after App Review asked how users get one). Client ids and the one-time Google
   Cloud / Apple steps: `docs/mobile-auth.md`.
 - **Home**: the web dashboard for any month (`reports.dashboard`): money in/out, net and savings rate with deltas,
   spending by category (donut and legend, tap to filter), cash flow (6 months), spending pace, needs attention (pending

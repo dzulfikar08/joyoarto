@@ -103,7 +103,7 @@ signature verifies with an Apple Distribution identity; no `NotificationCaptureM
 ## What is in the iOS app
 
 - **Same JS app as Android**: Sign in with Apple, Google sign-in (once the iOS OAuth client exists,
-  `docs/mobile-auth.md`), token and demo sign-in, the dashboard, transactions, the add sheet (typed or spoken), Joyo AI
+  `docs/mobile-auth.md`), demo sign-in, the dashboard, transactions, the add sheet (typed or spoken), Joyo AI
   chat, Plan & simulate, statement PDF import with the document picker (`expo-document-picker`, needs no permission
   text).
 - **Joyo AI on iOS**: a Free daily cap reads "That's all of today's Joyo AI questions. They come back tomorrow (WIB), or
@@ -139,8 +139,10 @@ signature verifies with an Apple Distribution identity; no `NotificationCaptureM
   in the logs artifact.
 - **In-App Purchase only, no link out** (see "Joyo Pro and App Review" below): on iOS (`src/lib/platform.ts`
   `storeSafe`) a Free-plan limit shows "This is part of Joyo Pro (More → Joyo Pro). Nothing was changed." instead of
-  the server's "Joyo Pro (bought in JoyoRogo …)" text, and the sign-in screen names Settings, API tokens as plain text
-  instead of a button that opens the web app.
+  the server's "Joyo Pro (bought in JoyoRogo …)" text.
+- **No access-token sign-in** (removed Dec 2026): the 19 Nov 2026 review asked (2.1) "How do users obtain access token?
+  Do users have to pay to obtain the code?". The app now signs in only with Apple or Google (free, creates the account)
+  or the reviewers' demo code, like JoyoRogo and JoyoFit.
 - iPhone only (`supportsTablet: false`), portrait, iOS 16.4 or later (as JoyoRogo).
 
 ### Share extension (follow-up, not built)
