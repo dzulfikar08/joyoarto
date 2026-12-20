@@ -34,7 +34,7 @@ export default function DataPrivacyScreen() {
     <Screen>
       <AiConsentCard />
       {!hasSession ? (
-        <Card>
+        <Card title="Download your data">
           <SessionOnlyNote />
         </Card>
       ) : (

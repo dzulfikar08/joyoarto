@@ -34,8 +34,15 @@ export default function More() {
     channel: Updates.channel,
   });
 
+  // The demo login is a token underneath, but App Review only knows it as the demo code: no token or web wording there.
+  const signOutMessage =
+    session?.kind === "session"
+      ? "You can sign in again with Google or Apple."
+      : me?.demo
+        ? "You can open the demo again with the demo code."
+        : "The token is removed from this phone. Revoke it on the web if the phone is lost.";
   const confirmSignOut = () =>
-    Alert.alert("Sign out?", session?.kind === "session" ? "You can sign in again with Google or Apple." : "The token is removed from this phone. Revoke it on the web if the phone is lost.", [
+    Alert.alert("Sign out?", signOutMessage, [
       { text: "Cancel", style: "cancel" },
       {
         text: "Sign out",
@@ -61,7 +68,7 @@ export default function More() {
               <Row gap={6} style={{ flexWrap: "wrap", marginTop: 4 }}>
                 <Pill icon="home-outline" label={me?.household.name ?? "Household"} />
                 {me?.demo ? <Pill tone="warning" label="Demo data" /> : null}
-                <Pill tone="primary" label={session?.kind === "session" ? "Signed in" : "Access token"} />
+                {session?.kind === "session" ? <Pill tone="primary" label="Signed in" /> : null}
               </Row>
             </View>
           </Row>
@@ -79,7 +86,7 @@ export default function More() {
         <ListSection title="Household & app">
           {appleIapAvailable ? <ListRow icon="sparkles-outline" title="Joyo Pro" subtitle="Unlimited imports, Joyo AI and more" onPress={() => go("/joyo-pro")} /> : null}
           <ListRow icon="people-outline" title="Household" subtitle="Members and invites" onPress={() => go("/household")} />
-          <ListRow icon="settings-outline" title="Settings" subtitle={Platform.OS === "android" ? "Tokens, Claude, data, capture" : "Tokens, Claude, data & privacy"} onPress={() => go("/settings")} />
+          <ListRow icon="settings-outline" title="Settings" subtitle={Platform.OS === "android" ? "Tokens, Claude, data, capture" : "Claude, data & privacy"} onPress={() => go("/settings")} />
           <ListRow icon="shield-checkmark-outline" title="Data & privacy" subtitle="AI consent, download your data, delete your account" onPress={() => go("/data-privacy")} />
         </ListSection>
 

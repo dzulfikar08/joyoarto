@@ -17,6 +17,8 @@ const UPDATE_CHANNELS = ["production", "preview"] as const;
  *   request header. "production" (default: Play and TestFlight builds) or "preview" (the sideload APK of android.yml),
  *   so a test update never reaches store users. Everything here is part of the fingerprint runtimeVersion, so
  *   scripts/ota.sh publishes with the same variables the binary was built with.
+ * - JOYOARTO_STOREKIT_TEST=1: local StoreKit testing of Joyo Pro in the simulator (plugins/with-storekit-test.js).
+ *   Never set for store builds.
  */
 export default ({ config }: ConfigContext): ExpoConfig => {
   const extra = (config.extra ?? {}) as Record<string, unknown>;
@@ -28,6 +30,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     throw new Error(`JOYOARTO_UPDATE_CHANNEL must be one of ${UPDATE_CHANNELS.join(", ")} (got "${channel}")`);
   }
   const plugins = [...(config.plugins ?? [])];
+  if (process.env.JOYOARTO_STOREKIT_TEST === "1") plugins.push("./plugins/with-storekit-test");
   if (googleIosClientId) plugins.push(["@react-native-google-signin/google-signin", { iosUrlScheme: reversedClientId(googleIosClientId) }]);
   return {
     ...config,

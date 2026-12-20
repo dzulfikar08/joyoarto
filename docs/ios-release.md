@@ -103,7 +103,7 @@ signature verifies with an Apple Distribution identity; no `NotificationCaptureM
 ## What is in the iOS app
 
 - **Same JS app as Android**: Sign in with Apple, Google sign-in (once the iOS OAuth client exists,
-  `docs/mobile-auth.md`), token and demo sign-in, the dashboard, transactions, the add sheet (typed or spoken), Joyo AI
+  `docs/mobile-auth.md`), demo sign-in, the dashboard, transactions, the add sheet (typed or spoken), Joyo AI
   chat, Plan & simulate, statement PDF import with the document picker (`expo-document-picker`, needs no permission
   text).
 - **Joyo AI on iOS**: a Free daily cap reads "That's all of today's Joyo AI questions. They come back tomorrow (WIB), or
@@ -139,8 +139,10 @@ signature verifies with an Apple Distribution identity; no `NotificationCaptureM
   in the logs artifact.
 - **In-App Purchase only, no link out** (see "Joyo Pro and App Review" below): on iOS (`src/lib/platform.ts`
   `storeSafe`) a Free-plan limit shows "This is part of Joyo Pro (More → Joyo Pro). Nothing was changed." instead of
-  the server's "Joyo Pro (bought in JoyoRogo …)" text, and the sign-in screen names Settings, API tokens as plain text
-  instead of a button that opens the web app.
+  the server's "Joyo Pro (bought in JoyoRogo …)" text.
+- **No access-token sign-in** (removed Dec 2026): the 19 Nov 2026 review asked (2.1) "How do users obtain access token?
+  Do users have to pay to obtain the code?". The app now signs in only with Apple or Google (free, creates the account)
+  or the reviewers' demo code, like JoyoRogo and JoyoFit.
 - iPhone only (`supportsTablet: false`), portrait, iOS 16.4 or later (as JoyoRogo).
 
 ### Share extension (follow-up, not built)
@@ -284,6 +286,27 @@ equalized points) elsewhere, the same as JoyoRogo's and JoyoFit's.
 - Renewals and refunds: JoyoArto's App Store Server Notifications URL (App Store Connect, App Information) is
   `https://api.joyorogo.com/api/billing/apple/notifications`, plus the launch replay of current entitlements.
 - iOS messages may name Joyo Pro and "More → Joyo Pro", never JoyoRogo, the web or another way to pay (`storeSafe`).
+
+### Testing In-App Purchase in the simulator
+
+On a Mac with Xcode (not the laptops), Joyo Pro can be bought in the simulator without an Apple account through a local
+StoreKit configuration: `apps/mobile/plugins/storekit/JoyoPro.storekit` has both subscriptions (group "Joyo Pro",
+Rp29.000 / Rp199.000, IDN storefront). `JOYOARTO_STOREKIT_TEST=1` adds `plugins/with-storekit-test.js`, which copies it
+to `ios/JoyoArto/` and points the scheme's Run action at it (Release configuration, so no Metro). Store builds never set
+the variable.
+
+```bash
+cd apps/mobile
+NODE_ENV=production LANG=en_US.UTF-8 JOYOARTO_STOREKIT_TEST=1 bunx expo prebuild --platform ios --clean --no-install
+(cd ios && EXPO_PRECOMPILED_FLAVOR=release pod install)
+open ios/JoyoArto.xcworkspace   # pick an iPhone simulator, Product → Run
+```
+
+StoreKit uses the file only when Xcode launches the app (Run); `simctl launch` or Maestro's `launchApp` gets Apple's
+sandbox instead (US prices, needs a sandbox Apple Account). The sheets say "[Environment: Xcode]". Such a transaction is
+signed by Xcode, not Apple, so JoyoRogo cannot verify it: only the demo account (whose purchase is answered "granted"
+without reaching JoyoRogo) shows "Joyo Pro is on"; for a real account expect "Couldn't finish the purchase" (not tried).
+Sandbox purchases (TestFlight, App Review) are signed by Apple and verify normally.
 
 Sources: App Store Review Guidelines 3.1.1, 3.1.3(a), 3.1.3(b), 4.8, 5.1.1(v), 2.1
 (https://developer.apple.com/app-store/review/guidelines/), and the JoyoFit review history above. Apple's wording
