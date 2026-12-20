@@ -1,0 +1,101 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "6E0C1E8A-4F2B-4C8E-9C1D-6A0F3B7D2A11",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6830908097",
+    "_developerTeamID" : "F6Q6UFUK69",
+    "_failTransactionsEnabled" : false,
+    "_lastSynchronizedDate" : 0,
+    "_locale" : "id_ID",
+    "_storefront" : "IDN",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21600001",
+      "localizations" : [
+
+      ],
+      "name" : "Joyo Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "29000",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "6830908101",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Joyo Pro for one month",
+              "displayName" : "Joyo Pro Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.joyodigitama.joyoarto.pro.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Joyo Pro Monthly",
+          "subscriptionGroupID" : "21600001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "199000",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6830908102",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Joyo Pro for one year",
+              "displayName" : "Joyo Pro Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.joyodigitama.joyoarto.pro.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Joyo Pro Yearly",
+          "subscriptionGroupID" : "21600001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

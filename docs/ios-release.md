@@ -287,6 +287,27 @@ equalized points) elsewhere, the same as JoyoRogo's and JoyoFit's.
   `https://api.joyorogo.com/api/billing/apple/notifications`, plus the launch replay of current entitlements.
 - iOS messages may name Joyo Pro and "More → Joyo Pro", never JoyoRogo, the web or another way to pay (`storeSafe`).
 
+### Testing In-App Purchase in the simulator
+
+On a Mac with Xcode (not the laptops), Joyo Pro can be bought in the simulator without an Apple account through a local
+StoreKit configuration: `apps/mobile/plugins/storekit/JoyoPro.storekit` has both subscriptions (group "Joyo Pro",
+Rp29.000 / Rp199.000, IDN storefront). `JOYOARTO_STOREKIT_TEST=1` adds `plugins/with-storekit-test.js`, which copies it
+to `ios/JoyoArto/` and points the scheme's Run action at it (Release configuration, so no Metro). Store builds never set
+the variable.
+
+```bash
+cd apps/mobile
+NODE_ENV=production LANG=en_US.UTF-8 JOYOARTO_STOREKIT_TEST=1 bunx expo prebuild --platform ios --clean --no-install
+(cd ios && EXPO_PRECOMPILED_FLAVOR=release pod install)
+open ios/JoyoArto.xcworkspace   # pick an iPhone simulator, Product → Run
+```
+
+StoreKit uses the file only when Xcode launches the app (Run); `simctl launch` or Maestro's `launchApp` gets Apple's
+sandbox instead (US prices, needs a sandbox Apple Account). The sheets say "[Environment: Xcode]". Such a transaction is
+signed by Xcode, not Apple, so JoyoRogo cannot verify it: only the demo account (whose purchase is answered "granted"
+without reaching JoyoRogo) shows "Joyo Pro is on"; for a real account expect "Couldn't finish the purchase" (not tried).
+Sandbox purchases (TestFlight, App Review) are signed by Apple and verify normally.
+
 Sources: App Store Review Guidelines 3.1.1, 3.1.3(a), 3.1.3(b), 4.8, 5.1.1(v), 2.1
 (https://developer.apple.com/app-store/review/guidelines/), and the JoyoFit review history above. Apple's wording
 changes; reread 3.1 before the first submission.
