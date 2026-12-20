@@ -12,6 +12,7 @@ import { ConnectClaude } from "@/components/settings/connect-claude";
 import { Avatar, Card, FieldLabel, ListRow, ListSection, Pill, Row, Screen, Segmented, SwitchRow, Text } from "@/components/ui";
 import { setAppearance, useAppearance, type Appearance } from "@/src/lib/appearance";
 import { useSession } from "@/src/lib/auth";
+import { storeSafe } from "@/src/lib/platform";
 import { updateSettings, useSettings } from "@/src/lib/settings";
 
 export default function SettingsScreen() {
@@ -64,7 +65,8 @@ export default function SettingsScreen() {
       </ListSection>
 
       <ConnectClaude />
-      <ApiTokens />
+      {/* iPhone: no API tokens (App Review 2.1 asked how users get one); web Settings has them. */}
+      {!storeSafe ? <ApiTokens /> : null}
 
       {__DEV__ ? (
         <Card tone="warning">

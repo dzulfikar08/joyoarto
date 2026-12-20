@@ -86,7 +86,7 @@ export default function More() {
         <ListSection title="Household & app">
           {appleIapAvailable ? <ListRow icon="sparkles-outline" title="Joyo Pro" subtitle="Unlimited imports, Joyo AI and more" onPress={() => go("/joyo-pro")} /> : null}
           <ListRow icon="people-outline" title="Household" subtitle="Members and invites" onPress={() => go("/household")} />
-          <ListRow icon="settings-outline" title="Settings" subtitle={Platform.OS === "android" ? "Tokens, Claude, data, capture" : "Tokens, Claude, data & privacy"} onPress={() => go("/settings")} />
+          <ListRow icon="settings-outline" title="Settings" subtitle={Platform.OS === "android" ? "Tokens, Claude, data, capture" : "Claude, data & privacy"} onPress={() => go("/settings")} />
           <ListRow icon="shield-checkmark-outline" title="Data & privacy" subtitle="AI consent, download your data, delete your account" onPress={() => go("/data-privacy")} />
         </ListSection>
 
