@@ -36,7 +36,7 @@ IOS_DIR=$MOBILE/ios
 # The live API the app talks to by default (apps/mobile/src/lib/api.ts DEFAULT_SERVER); the IPA check looks for it.
 API_URL=https://app.arto.joyorogo.com
 # A string literal from app code (app/login.tsx): a bundle without it was bundled without the routes.
-BUNDLE_MARKER="Without finance:write the app can show balances"
+BUNDLE_MARKER="Masuk ke demo / Open the demo"
 
 : "${ASC_KEY_ID:?set ASC_KEY_ID}"
 : "${ASC_ISSUER_ID:?set ASC_ISSUER_ID}"

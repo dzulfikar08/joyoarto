@@ -23,7 +23,7 @@ EAS=(bunx "eas-cli@${EAS_CLI_VERSION:-25.1.1}")
 # The live API (src/lib/api.ts DEFAULT_SERVER) and a string literal from app code (app/login.tsx): an export without
 # either was bundled from the wrong place or without the routes.
 API_URL=https://app.arto.joyorogo.com
-BUNDLE_MARKER="Without finance:write the app can show balances"
+BUNDLE_MARKER="Masuk ke demo / Open the demo"
 
 usage() { sed -n '2,7p' "$0" >&2; exit 2; }
 
