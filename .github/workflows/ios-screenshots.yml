@@ -93,7 +93,7 @@ jobs:
           # Same bundle sanity check as the release build: app code (routes) and the live API URL are in the bundle.
           [ -f "$app/main.jsbundle" ] || { echo "::error::no main.jsbundle in the app"; exit 1; }
           strings -a "$app/main.jsbundle" > "$RUNNER_TEMP/bundle.txt"
-          grep -qF "Without finance:write the app can show balances" "$RUNNER_TEMP/bundle.txt" || { echo "::error::main.jsbundle holds no app code"; exit 1; }
+          grep -qF "Masuk ke demo / Open the demo" "$RUNNER_TEMP/bundle.txt" || { echo "::error::main.jsbundle holds no app code"; exit 1; }
           grep -qF "https://app.arto.joyorogo.com" "$RUNNER_TEMP/bundle.txt" || { echo "::error::main.jsbundle lacks the API URL"; exit 1; }
           echo "main.jsbundle $(stat -f %z "$app/main.jsbundle") bytes, app code present"
           echo "APP_PATH=$app" >> "$GITHUB_ENV"
