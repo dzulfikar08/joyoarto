@@ -34,8 +34,15 @@ export default function More() {
     channel: Updates.channel,
   });
 
+  // The demo login is a token underneath, but App Review only knows it as the demo code: no token or web wording there.
+  const signOutMessage =
+    session?.kind === "session"
+      ? "You can sign in again with Google or Apple."
+      : me?.demo
+        ? "You can open the demo again with the demo code."
+        : "The token is removed from this phone. Revoke it on the web if the phone is lost.";
   const confirmSignOut = () =>
-    Alert.alert("Sign out?", session?.kind === "session" ? "You can sign in again with Google or Apple." : "The token is removed from this phone. Revoke it on the web if the phone is lost.", [
+    Alert.alert("Sign out?", signOutMessage, [
       { text: "Cancel", style: "cancel" },
       {
         text: "Sign out",
