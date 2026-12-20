@@ -5,7 +5,7 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { Platform, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StyleSheet, useUnistyles } from "react-native-unistyles";
 
@@ -114,7 +114,7 @@ export default function Login() {
           <Button title={advanced ? "Hide server" : "Server…"} variant="ghost" small onPress={() => setAdvanced(!advanced)} />
           {advanced ? (
             <View style={{ alignSelf: "stretch" }}>
-              <Field label="Server" value={server} onChangeText={setServer} autoCapitalize="none" autoCorrect={false} keyboardType="url" hint="Local stack from the Android emulator: http://10.0.2.2:3500" />
+              <Field label="Server" value={server} onChangeText={setServer} autoCapitalize="none" autoCorrect={false} keyboardType="url" hint={Platform.OS === "android" ? "Local stack from the Android emulator: http://10.0.2.2:3500" : undefined} />
             </View>
           ) : null}
         </View>
