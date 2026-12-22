@@ -25,12 +25,13 @@ public class AppleIapModule: Module {
     AsyncFunction("getProduct") { (productId: String) -> [String: String]? in
       let products = try await Product.products(for: [productId])
       guard let product = products.first else { return nil }
-      return [
-        "id": product.id,
-        "displayName": product.displayName,
-        "displayPrice": product.displayPrice,
-        "price": "\(product.price)",
-      ]
+      return describe(product)
+    }
+
+    // Both plans in one StoreKit request (the paywall retries the ids still missing, src/lib/apple-products.ts).
+    AsyncFunction("getProducts") { (productIds: [String]) -> [[String: String]] in
+      let products = try await Product.products(for: productIds)
+      return products.map(describe)
     }
 
     // appAccountToken ties the transaction (and every renewal) to the JoyoRogo
@@ -44,7 +45,14 @@ public class AppleIapModule: Module {
       if let token = UUID(uuidString: appAccountToken) {
         options.insert(.appAccountToken(token))
       }
-      let result = try await product.purchase(options: options)
+      // Bind the payment sheet to the active window scene (iOS 17+): on iPad, and for an iPhone app running on an iPad,
+      // StoreKit otherwise has to guess the scene.
+      let result: Product.PurchaseResult
+      if #available(iOS 17.0, *), let scene = await activeScene() {
+        result = try await product.purchase(confirmIn: scene, options: options)
+      } else {
+        result = try await product.purchase(options: options)
+      }
       switch result {
       case .success(let verification):
         // Only verified transactions carry a JWS the server will accept.
@@ -95,9 +103,7 @@ public class AppleIapModule: Module {
 
     // Apple's native subscription management sheet.
     AsyncFunction("showManageSubscriptions") { () -> Bool in
-      guard let scene = await MainActor.run(body: {
-        UIApplication.shared.connectedScenes.first(where: { $0 is UIWindowScene }) as? UIWindowScene
-      }) else { return false }
+      guard let scene = await activeScene() else { return false }
       try await AppStore.showManageSubscriptions(in: scene)
       return true
     }
@@ -113,5 +119,22 @@ public class AppleIapModule: Module {
       }
       return items
     }
+  }
+}
+
+private func describe(_ product: Product) -> [String: String] {
+  return [
+    "id": product.id,
+    "displayName": product.displayName,
+    "displayPrice": product.displayPrice,
+    "price": "\(product.price)",
+  ]
+}
+
+/// The foreground window scene (falls back to any window scene).
+private func activeScene() async -> UIWindowScene? {
+  return await MainActor.run {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    return scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first
   }
 }

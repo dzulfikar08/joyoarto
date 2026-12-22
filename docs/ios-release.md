@@ -287,6 +287,17 @@ equalized points) elsewhere, the same as JoyoRogo's and JoyoFit's.
   `https://api.joyorogo.com/api/billing/apple/notifications`, plus the launch replay of current entitlements.
 - iOS messages may name Joyo Pro and "More → Joyo Pro", never JoyoRogo, the web or another way to pay (`storeSafe`).
 
+### 2.1(b) "products could not be found" (21 Dec 2026)
+
+Build 202612200503 was rejected on an iPad Air 11" (M3): "Joyo Pro Monthly" and "Joyo Pro Yearly" "could not be found
+in the submitted binary". The binary did contain StoreKit 2 code for both ids (`AppleIapModule`, `src/lib/apple-iap.ts`)
+and App Store Connect had everything (prices in 175 territories, both localizations, review screenshots, Paid Apps
+agreement, bank and tax active; both subscriptions' versions were items of the submission). The weak spot was the app:
+one StoreKit request per plan, one retry, and an empty answer cached for an hour as a disabled "Unavailable" button.
+The next build retries missing products, shows "Try again", puts a Joyo Pro card at the top of More, and binds the
+purchase sheet to the window scene (`apps/mobile/RELEASE_NOTES.md`). Apple also wants a screen recording from a physical
+device with a Sandbox purchase; the recording script is in the resubmission notes of that review.
+
 ### Testing In-App Purchase in the simulator
 
 On a Mac with Xcode (not the laptops), Joyo Pro can be bought in the simulator without an Apple account through a local

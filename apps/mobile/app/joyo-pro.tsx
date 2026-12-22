@@ -3,10 +3,14 @@
 // Android and the web never open this screen: Joyo Pro is bought in JoyoRogo there.
 
 import { useQuery } from "@tanstack/react-query";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useRef } from "react";
 import { Linking, View } from "react-native";
 
+import { useMe } from "@/components/data";
 import { Button, Card, ErrorState, Pill, Row, Screen, SkeletonCard, Text } from "@/components/ui";
 import { APPLE_EULA_URL, appleIapAvailable, openManageSubscriptions, useAppleProducts, useApplePurchase, useAppleRestore, type ApplePlan } from "@/src/lib/apple-iap";
+import { allProductsLoaded } from "@/src/lib/apple-products";
 import { planLine } from "@/src/lib/billing";
 import { errorMessage } from "@/src/lib/errors";
 import { orpc } from "@/src/lib/orpc";
@@ -34,6 +38,17 @@ export default function JoyoProScreen() {
   const buy = useApplePurchase();
   const restore = useAppleRestore();
   const isPro = status.data?.plan === "pro";
+  const isDemo = useMe()?.demo === true;
+
+  // Opening the screen again asks StoreKit again when a plan was missing (the answer is only cached when complete).
+  const productsRef = useRef(products);
+  productsRef.current = products;
+  useFocusEffect(
+    useCallback(() => {
+      const q = productsRef.current;
+      if (appleIapAvailable && !q.isFetching && q.data && !allProductsLoaded(q.data)) void q.refetch();
+    }, []),
+  );
 
   function subscribe(plan: ApplePlan) {
     buy.mutate(plan, {
@@ -66,29 +81,50 @@ export default function JoyoProScreen() {
         </View>
       </Card>
 
+      {isDemo ? (
+        <Card tone="muted">
+          <Text variant="caption">
+            This demo account already has every Joyo Pro feature, so the whole app can be tried. Subscribing below still runs a real App Store purchase
+            (in Apple&apos;s Sandbox when testing), and Restore purchases works the same way.
+          </Text>
+        </Card>
+      ) : null}
+
       {!appleIapAvailable ? (
         <Card>
           <Text tone="muted">In-App Purchase is not available on this device.</Text>
         </Card>
       ) : products.isPending ? (
-        <SkeletonCard lines={3} />
+        <Card>
+          <Text variant="caption" tone="muted">Loading the App Store prices…</Text>
+          <SkeletonCard lines={3} />
+        </Card>
       ) : products.isError ? (
         <ErrorState error={products.error} onRetry={() => void products.refetch()} compact />
       ) : (
-        (["yearly", "monthly"] as const).map((plan) => {
-          const p = products.data?.[plan];
-          return (
-            <Card key={plan} title={`Joyo Pro ${PERIOD[plan].title}`} subtitle={p ? `${p.displayPrice} per ${PERIOD[plan].per}, renews automatically` : "Not available right now"}>
-              <Button
-                title={p ? `Subscribe for ${p.displayPrice} / ${PERIOD[plan].per}` : "Unavailable"}
-                variant={plan === "yearly" ? "primary" : "secondary"}
-                disabled={!p || buy.isPending}
-                loading={buy.isPending && buy.variables === plan}
-                onPress={() => subscribe(plan)}
-              />
-            </Card>
-          );
-        })
+        <>
+          {(["yearly", "monthly"] as const).map((plan) => {
+            const p = products.data?.[plan];
+            return (
+              <Card key={plan} title={`Joyo Pro ${PERIOD[plan].title}`} subtitle={p ? `${p.displayPrice} per ${PERIOD[plan].per}, renews automatically` : "Loading the App Store price…"}>
+                {p ? (
+                  <Button
+                    title={`Subscribe for ${p.displayPrice} / ${PERIOD[plan].per}`}
+                    variant={plan === "yearly" ? "primary" : "secondary"}
+                    disabled={buy.isPending}
+                    loading={buy.isPending && buy.variables === plan}
+                    onPress={() => subscribe(plan)}
+                  />
+                ) : (
+                  <Button title="Try again" icon="refresh-outline" variant="outline" loading={products.isFetching} onPress={() => void products.refetch()} />
+                )}
+              </Card>
+            );
+          })}
+          {!allProductsLoaded(products.data) && !products.isFetching ? (
+            <Text variant="caption" tone="muted">The App Store did not answer with this plan yet. Check the connection, then tap Try again.</Text>
+          ) : null}
+        </>
       )}
 
       {appleIapAvailable ? (
