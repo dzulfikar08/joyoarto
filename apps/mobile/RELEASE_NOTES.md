@@ -3,7 +3,7 @@
 Newest first. Every change that ships in a store build or an OTA update gets an entry (iOS build numbers are
 `YYYYMMDDHHMM` UTC, set by `scripts/ios/build-ios.sh`; the build number is filled in after the upload).
 
-## 1.0.0, iOS build after 202612200503 (Dec 2026): Joyo Pro In-App Purchase for App Review 2.1(b)
+## 1.0.0 (202612220611), 22 Dec 2026: Joyo Pro In-App Purchase for App Review 2.1(b)
 
 App Review (21 Dec 2026, iPad Air 11" M3, build 202612200503) could not find the Joyo Pro Monthly and Yearly products.
 
