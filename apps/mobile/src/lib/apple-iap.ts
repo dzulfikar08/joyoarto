@@ -9,7 +9,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { Alert, Linking, Platform } from "react-native";
 
-import { appleIap } from "@/modules/apple-iap";
+import { appleIap, type AppleIapProduct } from "@/modules/apple-iap";
+import { allProductsLoaded, loadProducts } from "@/src/lib/apple-products";
 import { client } from "@/src/lib/orpc";
 import { queryClient } from "@/src/lib/query";
 
@@ -35,17 +36,28 @@ async function redeem(signedTransaction: string) {
   return client.billing.appleRedeem({ signedTransaction });
 }
 
-/** StoreKit products for both plans (localized price); a plan is null while its product is unavailable. */
+/** Both plans in one StoreKit request; older binaries without getProducts ask one id at a time. */
+async function fetchProducts(ids: string[]): Promise<(AppleIapProduct | null)[]> {
+  if (!appleIap) return [];
+  if (appleIap.getProducts) return appleIap.getProducts(ids);
+  return Promise.all(ids.map((id) => appleIap!.getProduct(id)));
+}
+
+/**
+ * StoreKit products for both plans (localized price); a plan is null while its product is unavailable. Missing products
+ * are asked for again a few times (src/lib/apple-products.ts); an incomplete answer is never cached as fresh, so opening
+ * the screen again or "Try again" asks StoreKit again.
+ */
 export function useAppleProducts() {
   return useQuery({
     queryKey: ["apple-pro-products"],
     queryFn: async () => {
-      const [monthly, yearly] = await Promise.all([appleIap?.getProduct(APPLE_PRODUCT_IDS.monthly), appleIap?.getProduct(APPLE_PRODUCT_IDS.yearly)]);
-      return { monthly: monthly ?? null, yearly: yearly ?? null };
+      const { byId } = await loadProducts(Object.values(APPLE_PRODUCT_IDS), fetchProducts);
+      return { monthly: byId[APPLE_PRODUCT_IDS.monthly] ?? null, yearly: byId[APPLE_PRODUCT_IDS.yearly] ?? null };
     },
     enabled: appleIapAvailable,
-    staleTime: 60 * 60 * 1000,
-    retry: 1,
+    staleTime: (q) => (allProductsLoaded(q.state.data) ? 60 * 60 * 1000 : 0),
+    retry: 2,
   });
 }
 
@@ -93,10 +105,30 @@ async function syncEntitlements(sync: boolean): Promise<{ accepted: number; reje
   return summary;
 }
 
-/** "Restore purchases" (required by Apple). */
+/** Credits verified purchases the server has not confirmed yet, then finishes them. */
+async function replayUnfinished(): Promise<number> {
+  let credited = 0;
+  if (!appleIap) return credited;
+  for (const item of await appleIap.unfinished()) {
+    try {
+      await redeem(item.signedTransaction);
+      credited++;
+    } catch (error) {
+      if (!isDefinitive(error)) throw error;
+    }
+    await appleIap.finish(item.transactionId);
+  }
+  return credited;
+}
+
+/** "Restore purchases" (required by Apple): interrupted purchases first, then every active subscription of this Apple ID. */
 export function useAppleRestore() {
   return useMutation({
-    mutationFn: () => syncEntitlements(true),
+    mutationFn: async () => {
+      const replayed = await replayUnfinished();
+      const summary = await syncEntitlements(true);
+      return { accepted: summary.accepted + replayed, rejected: summary.rejected };
+    },
     onSuccess: () => void queryClient.invalidateQueries(),
   });
 }

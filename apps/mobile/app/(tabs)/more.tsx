@@ -74,6 +74,13 @@ export default function More() {
           </Row>
         </Card>
 
+        {/* iOS: Joyo Pro (In-App Purchase) near the top, where App Review looks for it (2.1(b), 21 Dec 2026). */}
+        {appleIapAvailable ? (
+          <Card tone="primary" title="Joyo Pro" subtitle="Unlimited imports, Joyo AI and more. Monthly or yearly, with In-App Purchase." onPress={() => go("/joyo-pro")} accessibilityLabel="Joyo Pro: see plans and subscribe">
+            <Button title="See Joyo Pro plans" icon="sparkles-outline" small onPress={() => go("/joyo-pro")} />
+          </Card>
+        ) : null}
+
         <ListSection title="Money">
           <ListRow icon="document-text-outline" title="Import statements" subtitle="Jago and GoPay PDFs" onPress={() => go("/import")} />
           <ListRow icon="wallet-outline" title="Accounts" subtitle="Balances, add and archive" onPress={() => go("/accounts")} />
@@ -84,7 +91,7 @@ export default function More() {
         </ListSection>
 
         <ListSection title="Household & app">
-          {appleIapAvailable ? <ListRow icon="sparkles-outline" title="Joyo Pro" subtitle="Unlimited imports, Joyo AI and more" onPress={() => go("/joyo-pro")} /> : null}
+          {appleIapAvailable ? <ListRow icon="sparkles-outline" title="Joyo Pro" subtitle="Plans, subscribe, restore purchases" onPress={() => go("/joyo-pro")} /> : null}
           <ListRow icon="people-outline" title="Household" subtitle="Members and invites" onPress={() => go("/household")} />
           <ListRow icon="settings-outline" title="Settings" subtitle={Platform.OS === "android" ? "Tokens, Claude, data, capture" : "Claude, data & privacy"} onPress={() => go("/settings")} />
           <ListRow icon="shield-checkmark-outline" title="Data & privacy" subtitle="AI consent, download your data, delete your account" onPress={() => go("/data-privacy")} />

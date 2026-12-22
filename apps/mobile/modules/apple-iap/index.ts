@@ -21,6 +21,8 @@ export type ApplePurchaseResult =
 
 type NativeAppleIap = {
   getProduct(productId: string): Promise<AppleIapProduct | null>;
+  /** Several products in one StoreKit request (builds from 21 Dec 2026 on; undefined in older binaries). */
+  getProducts?(productIds: string[]): Promise<AppleIapProduct[]>;
   /** appAccountToken: UUID derived from the user id (from the server: billing.appleAccountToken). */
   purchase(productId: string, appAccountToken: string): Promise<ApplePurchaseResult>;
   finish(transactionId: string): Promise<boolean>;
