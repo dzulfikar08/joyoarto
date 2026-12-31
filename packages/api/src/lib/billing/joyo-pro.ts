@@ -1,11 +1,14 @@
 // Joyo Pro lives on JoyoRogo's server: one subscription per account, shared by JoyoRogo, JoyoFit and JoyoArto. This is
-// the client for the two calls JoyoArto makes, plus the pure rules for caching the answer.
+// the client for the calls JoyoArto makes, plus the pure rules for caching the answer.
 //
 //   POST {JOYOROGO_API_URL}/api/internal/joyo-pro/status   header x-joyo-internal-key: <JOYO_INTERNAL_KEY>
 //        body { googleSub?, email }  ->  { pro, until, plan, source }   (401 = wrong key)
 //   POST {JOYOROGO_API_URL}/api/internal/joyo-pro/apple    same header; iOS In-App Purchase of JoyoArto's own products
 //        body { googleSub?, email, name? }                     ->  { appAccountToken }       (before StoreKit's purchase)
 //        body { googleSub?, email, signedTransaction }         ->  { status, sandbox, joyo }  (after it: credits Joyo Pro)
+//   POST {JOYOROGO_API_URL}/api/internal/joyo-pro/google   same header; Google Play subscription of JoyoArto's own Play app
+//        body { googleSub?, email, name? }                     ->  { accountId }             (before Play's purchase)
+//        body { googleSub?, email, purchaseToken }             ->  { status, joyo }           (after it: credits Joyo Pro)
 //   GET  {JOYOROGO_API_URL}/api/config                       public: the current prices, so they never drift
 //
 // Both apps sign in with the same Google OAuth client, so the Google account id (better-auth account.accountId for
@@ -103,34 +106,41 @@ const appleAnswerSchema = z.object({
   joyo: answerSchema,
 });
 
-async function postApple(config: JoyoProConfig, body: Record<string, unknown>, fetchImpl: typeof fetch): Promise<unknown> {
+type StoreCall = { path: string; label: string; refused: (code: string) => Error };
+
+const APPLE_CALL: StoreCall = {
+  path: JOYO_PRO_APPLE_PATH,
+  label: "joyo-pro apple",
+  refused: (code) => new JoyoProAppleRefused((code in REFUSALS ? code : "unknown") as JoyoProAppleRefused["reason"], REFUSALS[code] ?? "The App Store purchase could not be applied."),
+};
+
+async function postStore(call: StoreCall, config: JoyoProConfig, body: Record<string, unknown>, fetchImpl: typeof fetch): Promise<unknown> {
   let res: Response;
   try {
-    res = await fetchImpl(`${config.apiUrl}${JOYO_PRO_APPLE_PATH}`, {
+    res = await fetchImpl(`${config.apiUrl}${call.path}`, {
       method: "POST",
       headers: { "content-type": "application/json", [JOYO_INTERNAL_KEY_HEADER]: config.key },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(APPLE_TIMEOUT_MS),
     });
   } catch (error) {
-    throw new JoyoProUnavailable(`joyo-pro apple: ${error instanceof Error ? error.message : String(error)}`);
+    throw new JoyoProUnavailable(`${call.label}: ${error instanceof Error ? error.message : String(error)}`);
   }
   if (res.status === 401) throw new JoyoProUnauthorized();
   const json = (await res.json().catch(() => null)) as { error?: string } | null;
   if (res.status >= 400 && res.status < 500 && json?.error && json.error !== "not_found" && json.error !== "invalid_body") {
-    const reason = (json.error in REFUSALS ? json.error : "unknown") as JoyoProAppleRefused["reason"];
-    throw new JoyoProAppleRefused(reason, REFUSALS[json.error] ?? "The App Store purchase could not be applied.");
+    throw call.refused(json.error);
   }
-  if (!res.ok) throw new JoyoProUnavailable(`joyo-pro apple: HTTP ${res.status}`);
+  if (!res.ok) throw new JoyoProUnavailable(`${call.label}: HTTP ${res.status}`);
   return json;
 }
 
-type AppleWho = { googleSub: string | null; email: string; name?: string | null };
-const whoBody = (who: AppleWho) => ({ ...(who.googleSub ? { googleSub: who.googleSub } : {}), email: who.email, ...(who.name ? { name: who.name } : {}) });
+type StoreWho = { googleSub: string | null; email: string; name?: string | null };
+const whoBody = (who: StoreWho) => ({ ...(who.googleSub ? { googleSub: who.googleSub } : {}), email: who.email, ...(who.name ? { name: who.name } : {}) });
 
 /** The UUID to pass to StoreKit as appAccountToken: ties the purchase and its renewals to this person's Joyo Pro. */
-export async function fetchAppleAccountToken(config: JoyoProConfig, who: AppleWho, fetchImpl: typeof fetch = fetch): Promise<string> {
-  const json = await postApple(config, whoBody(who), fetchImpl);
+export async function fetchAppleAccountToken(config: JoyoProConfig, who: StoreWho, fetchImpl: typeof fetch = fetch): Promise<string> {
+  const json = await postStore(APPLE_CALL, config, whoBody(who), fetchImpl);
   const parsed = z.object({ appAccountToken: z.string().uuid() }).safeParse(json);
   if (!parsed.success) throw new JoyoProUnavailable("joyo-pro apple: unreadable token");
   return parsed.data.appAccountToken;
@@ -139,20 +149,74 @@ export async function fetchAppleAccountToken(config: JoyoProConfig, who: AppleWh
 /** Credits a verified StoreKit 2 transaction (JWS) to this person's Joyo Pro; returns the new status. */
 export async function redeemAppleTransaction(
   config: JoyoProConfig,
-  who: AppleWho,
+  who: StoreWho,
   signedTransaction: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ status: "granted" | "already" | "inactive"; sandbox: boolean; joyo: JoyoProAnswer }> {
-  const json = await postApple(config, { ...whoBody(who), signedTransaction }, fetchImpl);
+  const json = await postStore(APPLE_CALL, config, { ...whoBody(who), signedTransaction }, fetchImpl);
   const parsed = appleAnswerSchema.safeParse(json);
   if (!parsed.success) throw new JoyoProUnavailable("joyo-pro apple: unreadable answer");
-  const j = parsed.data.joyo;
+  return { status: parsed.data.status, sandbox: parsed.data.sandbox ?? false, joyo: storeAnswer(parsed.data.joyo) };
+}
+
+/** The Joyo Pro status a store call answers with. */
+function storeAnswer(j: z.infer<typeof answerSchema>): JoyoProAnswer {
   const until = j.until ? new Date(j.until) : null;
-  return {
-    status: parsed.data.status,
-    sandbox: parsed.data.sandbox ?? false,
-    joyo: { pro: j.pro, until: until && !Number.isNaN(until.getTime()) ? until : null, plan: JOYO_PRO_PLANS.find((p) => p === j.plan) ?? null, source: j.source ?? null },
-  };
+  return { pro: j.pro, until: until && !Number.isNaN(until.getTime()) ? until : null, plan: JOYO_PRO_PLANS.find((p) => p === j.plan) ?? null, source: j.source ?? null };
+}
+
+// ------------------------------------------------------------------------------------------------ Google Play
+
+export const JOYO_PRO_GOOGLE_PATH = "/api/internal/joyo-pro/google";
+
+/** JoyoRogo refused a Google Play purchase for good: the message the buyer sees. */
+export class JoyoProGoogleRefused extends Error {
+  constructor(
+    readonly reason: "receipt_invalid" | "other-account" | "wrong-product" | "no_user" | "unknown",
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const GOOGLE_REFUSALS: Record<string, string> = {
+  receipt_invalid: "The Google Play purchase could not be verified. Try Restore purchases.",
+  "wrong-product": "The Google Play purchase could not be verified. Try Restore purchases.",
+  "other-account": "This Google Play subscription already belongs to another Joyo account. Sign in with that account to use it.",
+  no_user: "This account has no email to attach Joyo Pro to.",
+};
+
+const GOOGLE_CALL: StoreCall = {
+  path: JOYO_PRO_GOOGLE_PATH,
+  label: "joyo-pro google",
+  refused: (code) =>
+    // Another request is crediting the same purchase, or too many calls: worth trying again, never a refusal.
+    code === "busy" || code === "rate_limited"
+      ? new JoyoProUnavailable(`joyo-pro google: ${code}`)
+      : new JoyoProGoogleRefused((code in GOOGLE_REFUSALS ? code : "unknown") as JoyoProGoogleRefused["reason"], GOOGLE_REFUSALS[code] ?? "The Google Play purchase could not be applied."),
+};
+
+/** The id to pass to Play as obfuscatedAccountId: ties the purchase to this person's Joyo Pro. */
+export async function fetchGoogleAccountId(config: JoyoProConfig, who: StoreWho, fetchImpl: typeof fetch = fetch): Promise<string> {
+  const parsed = z.object({ accountId: z.string().min(1).max(64) }).safeParse(await postStore(GOOGLE_CALL, config, whoBody(who), fetchImpl));
+  if (!parsed.success) throw new JoyoProUnavailable("joyo-pro google: unreadable account id");
+  return parsed.data.accountId;
+}
+
+export type GoogleRedeemStatus = "granted" | "already" | "pending" | "inactive";
+
+const googleAnswerSchema = z.object({ status: z.enum(["granted", "already", "pending", "inactive"]), joyo: answerSchema });
+
+/** Has JoyoRogo check a Play purchase token, credit it to this person's Joyo Pro and acknowledge it. */
+export async function redeemGooglePurchase(
+  config: JoyoProConfig,
+  who: StoreWho,
+  purchaseToken: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ status: GoogleRedeemStatus; joyo: JoyoProAnswer }> {
+  const parsed = googleAnswerSchema.safeParse(await postStore(GOOGLE_CALL, config, { ...whoBody(who), purchaseToken }, fetchImpl));
+  if (!parsed.success) throw new JoyoProUnavailable("joyo-pro google: unreadable answer");
+  return { status: parsed.data.status, joyo: storeAnswer(parsed.data.joyo) };
 }
 
 // ------------------------------------------------------------------------------------------------ cache rules

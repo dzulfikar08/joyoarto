@@ -104,6 +104,7 @@
     },
     "android": {
       "package": "com.joyodigitama.joyoarto",
+      "version": "1.1.0",
       "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#3752ae",

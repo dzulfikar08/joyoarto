@@ -14,16 +14,19 @@ import { localEntitlement, resolveEntitlement, wibMonth } from "../lib/billing/e
 import type { Entitlement } from "../lib/billing/entitlement";
 import {
   JoyoProAppleRefused,
+  JoyoProGoogleRefused,
   JoyoProUnauthorized,
   answerIsPro,
   cacheRow,
   failOpen,
   fetchAppleAccountToken,
+  fetchGoogleAccountId,
   fetchJoyoPricing,
   fetchJoyoPro,
   redeemAppleTransaction,
+  redeemGooglePurchase,
 } from "../lib/billing/joyo-pro";
-import type { CachedJoyoPro, JoyoPricing } from "../lib/billing/joyo-pro";
+import type { CachedJoyoPro, GoogleRedeemStatus, JoyoPricing, JoyoProAnswer } from "../lib/billing/joyo-pro";
 import { PLAN_LIMITS, STATEMENT_IMPORT_METRIC } from "../lib/billing/plans";
 import type { PlanLimits, UpgradeFeature } from "../lib/billing/plans";
 
@@ -306,14 +309,14 @@ export const APPLE_PRODUCTS = [
   { id: "com.joyodigitama.joyoarto.pro.yearly", plan: "yearly" as const },
 ];
 
-function appleUnavailable(error: unknown): never {
-  if (error instanceof JoyoProAppleRefused) throw new ORPCError("BAD_REQUEST", { message: error.message, data: { reason: error.reason } });
+function storeUnavailable(error: unknown): never {
+  if (error instanceof JoyoProAppleRefused || error instanceof JoyoProGoogleRefused) throw new ORPCError("BAD_REQUEST", { message: error.message, data: { reason: error.reason } });
   if (error instanceof JoyoProUnauthorized) console.error(error.message);
-  else console.error("joyo-pro apple:", error instanceof Error ? error.message : error);
+  else console.error("joyo-pro store:", error instanceof Error ? error.message : error);
   throw new ORPCError("SERVICE_UNAVAILABLE", { message: "Joyo Pro can't be reached right now. Your purchase is safe: try again in a minute." });
 }
 
-async function appleWho(db: Database, userId: string) {
+async function storeWho(db: Database, userId: string) {
   const who = await identity(db, userId);
   if (!who || (!who.googleSub && !who.emailVerified)) {
     throw new ORPCError("BAD_REQUEST", { message: "Sign in with Apple or Google to subscribe to Joyo Pro." });
@@ -329,11 +332,22 @@ async function appleWho(db: Database, userId: string) {
 export async function appleAccountToken(db: Database, p: Principal, config: BillingConfig | undefined): Promise<{ appAccountToken: string | null }> {
   if (!config?.joyo || isDemoUser(p.userId)) return { appAccountToken: null };
   try {
-    return { appAccountToken: await fetchAppleAccountToken(config.joyo, await appleWho(db, p.userId)) };
+    return { appAccountToken: await fetchAppleAccountToken(config.joyo, await storeWho(db, p.userId)) };
   } catch (error) {
     if (error instanceof ORPCError) throw error;
-    appleUnavailable(error);
+    storeUnavailable(error);
   }
+}
+
+/** Replaces the cached status with the answer of a store call, so the app shows Pro at once. */
+async function storeAnswered(db: Database, userId: string, joyo: JoyoProAnswer, now: Date): Promise<void> {
+  const [cached] = await db.select().from(jp).where(eq(jp.userId, userId));
+  const row = cacheRow(joyo, cached, now);
+  await db
+    .insert(jp)
+    .values({ userId, ...row })
+    .onConflictDoUpdate({ target: jp.userId, set: row });
+  backoff.delete(userId);
 }
 
 /**
@@ -352,17 +366,48 @@ export async function redeemApplePurchase(
   if (isDemoUser(p.userId)) return { status: "granted", sandbox: false, pro: true };
   if (!config?.joyo) throw new ORPCError("BAD_REQUEST", { message: "This server does not sell Joyo Pro." });
   try {
-    const result = await redeemAppleTransaction(config.joyo, await appleWho(db, p.userId), signedTransaction);
-    const [cached] = await db.select().from(jp).where(eq(jp.userId, p.userId));
-    const row = cacheRow(result.joyo, cached, now);
-    await db
-      .insert(jp)
-      .values({ userId: p.userId, ...row })
-      .onConflictDoUpdate({ target: jp.userId, set: row });
-    backoff.delete(p.userId);
+    const result = await redeemAppleTransaction(config.joyo, await storeWho(db, p.userId), signedTransaction);
+    await storeAnswered(db, p.userId, result.joyo, now);
     return { status: result.status, sandbox: result.sandbox, pro: answerIsPro(result.joyo, now) };
   } catch (error) {
     if (error instanceof ORPCError) throw error;
-    appleUnavailable(error);
+    storeUnavailable(error);
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ Google Play (Android)
+
+/** Before a Google Play purchase: the id to attach to it (null = buy without one: the demo, or a server without billing). */
+export async function googleAccountId(db: Database, p: Principal, config: BillingConfig | undefined): Promise<{ accountId: string | null }> {
+  if (!config?.joyo || isDemoUser(p.userId)) return { accountId: null };
+  try {
+    return { accountId: await fetchGoogleAccountId(config.joyo, await storeWho(db, p.userId)) };
+  } catch (error) {
+    if (error instanceof ORPCError) throw error;
+    storeUnavailable(error);
+  }
+}
+
+/**
+ * After a Google Play purchase, a restore, or a replay at start: JoyoRogo checks the purchase with Play, credits Joyo Pro
+ * and acknowledges it. The phone acknowledges nothing: Play refunds a purchase nobody credited within 3 days.
+ */
+export async function redeemPlayPurchase(
+  db: Database,
+  p: Principal,
+  config: BillingConfig | undefined,
+  purchaseToken: string,
+  now = new Date(),
+): Promise<{ status: GoogleRedeemStatus; pro: boolean }> {
+  // The reviewers' demo account has no Joyo account to credit. Never claim a real charge was applied: Play refunds it.
+  if (isDemoUser(p.userId)) throw new ORPCError("BAD_REQUEST", { message: "The demo account already has Joyo Pro. Google Play refunds this purchase automatically." });
+  if (!config?.joyo) throw new ORPCError("BAD_REQUEST", { message: "This server does not sell Joyo Pro." });
+  try {
+    const result = await redeemGooglePurchase(config.joyo, await storeWho(db, p.userId), purchaseToken);
+    await storeAnswered(db, p.userId, result.joyo, now);
+    return { status: result.status, pro: answerIsPro(result.joyo, now) };
+  } catch (error) {
+    if (error instanceof ORPCError) throw error;
+    storeUnavailable(error);
   }
 }

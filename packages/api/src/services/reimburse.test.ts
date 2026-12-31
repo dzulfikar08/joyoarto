@@ -45,6 +45,8 @@ const month = (() => {
   const now = new Date(Date.now() + 7 * 3600_000);
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
 })();
+// Claims are numbered by the year they are made in, which is not last month's year in January.
+const claimYear = new Date(Date.now() + 7 * 3600_000).getUTCFullYear();
 const day = (d: number) => `${month}-${String(d).padStart(2, "0")}`;
 
 async function add(amount: number, d: number, merchant: string, category = "food/dining") {
@@ -112,7 +114,7 @@ describe("reimbursable expenses are not household spending", () => {
     const pay = await add(40_000_000, 9, "PT Maju Jaya", "income/other");
     await call(r.mark, { ids: [hotel], profileId: prof.id, reimbursable: true }, { context: ctx() });
     const { claim } = await call(r.claims.create, { profileId: prof.id, notes: "Kunjungan klien" }, { context: ctx() });
-    expect(claim).toMatchObject({ number: `RB-${month.slice(0, 4)}-0001`, itemCount: 1, status: "submitted", total: { amount: 40_000_000 } });
+    expect(claim).toMatchObject({ number: `RB-${claimYear}-0001`, itemCount: 1, status: "submitted", total: { amount: 40_000_000 } });
     expect((await dashboard(db, p, { month })).kpis.income.amount).toBe(40_000_000);
     const res = await call(r.claims.setStatus, { id: claim.id, status: "paid", paymentTransactionId: pay }, { context: ctx() });
     expect(res.claim.status).toBe("paid");
@@ -188,7 +190,7 @@ describe("claims", () => {
     await expect(call(r.mark, { ids: [a], reimbursable: false }, { context: ctx() })).rejects.toThrow(/claim/);
     const second = await add(-1_000_000, 6, "Parkir");
     await call(r.mark, { ids: [second], profileId: prof.id, reimbursable: true }, { context: ctx() });
-    expect((await call(r.claims.create, { profileId: prof.id }, { context: ctx() })).claim.number).toBe(`RB-${month.slice(0, 4)}-0002`);
+    expect((await call(r.claims.create, { profileId: prof.id }, { context: ctx() })).claim.number).toBe(`RB-${claimYear}-0002`);
 
     await call(r.claims.delete, { id: claim.id }, { context: ctx() });
     const items = await call(r.items, { profileId: prof.id, status: "draft" }, { context: ctx() });

@@ -31,7 +31,7 @@ import "@/src/lib/plan-draft";
 // Captures belong to the signed-in account: deleted at sign-out, held for the same account after an expired sign-in.
 import "@/src/capture/session";
 import { bindQueryLifecycle, persistOptions, queryClient } from "@/src/lib/query";
-import { appleIapAvailable, useAppleReplay } from "@/src/lib/apple-iap";
+import { storeIapAvailable, useStoreReplay } from "@/src/lib/store-iap";
 import { loadSettings, syncNativeConfig } from "@/src/lib/settings";
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -66,9 +66,9 @@ function ShareRouter() {
   return null;
 }
 
-/** iOS: credits App Store purchases that were interrupted, and renewals made while the app was closed. */
-function AppleReplay() {
-  useAppleReplay(appleIapAvailable);
+/** Store builds: credits purchases that were interrupted, and renewals made while the app was closed. */
+function StoreReplay() {
+  useStoreReplay(storeIapAvailable);
   return null;
 }
 
@@ -95,7 +95,7 @@ function Root() {
       <StatusBar style={rt.themeName === "dark" ? "light" : "dark"} />
       {session ? <CaptureSync /> : null}
       {session ? <ShareRouter /> : null}
-      {session ? <AppleReplay /> : null}
+      {session ? <StoreReplay /> : null}
       <Stack screenOptions={header}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "Home" }} />
         <Stack.Screen name="login" options={{ title: "Sign in", headerShown: false }} />
