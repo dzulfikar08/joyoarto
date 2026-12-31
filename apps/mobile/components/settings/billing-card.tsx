@@ -1,15 +1,15 @@
-// Joyo Pro status (web: routes/-billing.tsx). Android: "Manage in JoyoRogo" opens the browser. iOS (storeSafe): never
-// points outside the app (App Review 3.1.1); Joyo Pro is bought with In-App Purchase on the Joyo Pro screen.
+// Joyo Pro status (web: routes/-billing.tsx). Sideloaded APK: "Manage in JoyoRogo" opens the
+// browser. Store builds (storeSafe) never point outside the app; Joyo Pro is bought on the Joyo Pro screen.
 
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { Linking } from "react-native";
 
 import { Button, Card, ErrorState, Pill, SkeletonCard, Text } from "@/components/ui";
-import { appleIapAvailable } from "@/src/lib/apple-iap";
 import { billingView } from "@/src/lib/billing";
 import { orpc } from "@/src/lib/orpc";
 import { storeSafe } from "@/src/lib/platform";
+import { storeIapAvailable } from "@/src/lib/store-iap";
 
 export function BillingCard() {
   const router = useRouter();
@@ -27,7 +27,7 @@ export function BillingCard() {
       {v.usage.map((u) => (
         <Text key={u} variant="caption" tone="muted">• {u}</Text>
       ))}
-      {storeSafe && appleIapAvailable ? (
+      {storeSafe && storeIapAvailable ? (
         <Button title={v.plan === "pro" ? "Joyo Pro and your subscription" : "Get Joyo Pro"} icon="sparkles-outline" variant={v.plan === "pro" ? "secondary" : "primary"} small onPress={() => router.push("/joyo-pro")} />
       ) : null}
       {v.manage ? <Button title={v.manage.label} icon="open-outline" variant={v.plan === "pro" ? "secondary" : "primary"} small onPress={() => void Linking.openURL(v.manage!.url)} /> : null}

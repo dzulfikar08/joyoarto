@@ -38,6 +38,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: config.slug ?? "joyoarto",
     plugins,
     updates: { ...config.updates, requestHeaders: { "expo-channel-name": channel } },
-    extra: { ...extra, googleWebClientId, googleIosClientId },
+    // Google Play builds sell Joyo Pro with Play Billing; the sideload APK (preview channel) cannot (src/lib/platform.ts).
+    extra: { ...extra, googleWebClientId, googleIosClientId, playStore: channel === "production" },
   };
 };

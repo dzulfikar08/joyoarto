@@ -9,7 +9,7 @@ import { StyleSheet } from "react-native-unistyles";
 import { Card, ErrorState, SkeletonRows, Text } from "@/components/ui";
 import { monthLabel } from "@/src/lib/format";
 import { orpc } from "@/src/lib/orpc";
-import { storeSafe } from "@/src/lib/platform";
+import { webLinks } from "@/src/lib/platform";
 import { habitLabel, savingsInput, suggestionText, type PlanState } from "@/src/lib/plan-state";
 
 const SHOWN = 3;
@@ -63,7 +63,7 @@ export function SavingsCard({ state }: { state: PlanState }) {
           {waiting} habit{waiting > 1 ? "s" : ""} without enough data yet: suggestions start from 2 complete months and about 4 purchases a month.
         </Text>
       ) : null}
-      {ready.length && !storeSafe ? (
+      {ready.length && webLinks ? (
         <Text variant="caption" tone="muted">
           To pick targets and add the cuts to a scenario, use Plan on the web; the cuts then show up in the scenario here.
         </Text>

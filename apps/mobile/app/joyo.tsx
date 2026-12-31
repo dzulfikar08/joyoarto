@@ -23,7 +23,7 @@ import { availability, BYOK_PROVIDERS, byokInput, chatErrorMessage, maskKey, MAX
 import { loadByok, saveByok, useByok } from "@/src/lib/joyo-byok";
 import { chatReducer, EMPTY_CHAT, streamJoyoChat, type ChatMessage, type Proposal } from "@/src/lib/joyo-stream";
 import { client, orpc } from "@/src/lib/orpc";
-import { storeSafe } from "@/src/lib/platform";
+import { storeSafe, webLinks } from "@/src/lib/platform";
 import { toast } from "@/src/lib/toast";
 
 type Item =
@@ -453,7 +453,7 @@ function KeySheet({
       <FieldLabel label="API key" hint={settings && settings.provider === provider ? `Saved: ${maskKey(settings.apiKey)}. Leave blank to keep it.` : undefined}>
         <Input value={apiKey} onChangeText={setApiKey} placeholder={info?.keyPlaceholder ?? ""} secureTextEntry autoCapitalize="none" autoCorrect={false} accessibilityLabel="API key" />
       </FieldLabel>
-      {info?.keyUrl && !storeSafe ? <Button title="Get a key" variant="ghost" small icon="open-outline" onPress={() => void Linking.openURL(info.keyUrl!)} /> : null}
+      {info?.keyUrl && webLinks ? <Button title="Get a key" variant="ghost" small icon="open-outline" onPress={() => void Linking.openURL(info.keyUrl!)} /> : null}
       <FieldLabel label="Model (optional)">
         <Input value={model} onChangeText={setModel} placeholder={info?.defaultModel ?? ""} autoCapitalize="none" autoCorrect={false} accessibilityLabel="Model" />
       </FieldLabel>
